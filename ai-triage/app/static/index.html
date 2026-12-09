@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-SOC-IDPS | Automated Triage & Mini-SOAR Console</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --red: #ef4444;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+    header h1 { font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+    .badge-live {
+      font-size: 0.72rem; background: rgba(34,197,94,0.15); color: var(--green);
+      border: 1px solid var(--green); padding: 2px 8px; border-radius: 999px;
+    }
+    .subtitle { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: 1.7rem; font-weight: 700; margin-top: 6px; }
+    .c-red { color: var(--red); }
+    .c-green { color: var(--green); }
+    .c-amber { color: var(--amber); }
+    .c-blue { color: var(--blue); }
+    .toolbar {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+      margin-bottom: 16px;
+    }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+    }
+    button:hover { border-color: var(--blue); }
+    button.active { background: var(--blue); color: #0f172a; font-weight: 600; border-color: var(--blue); }
+    button.btn-danger { background: rgba(239,68,68,0.15); color: var(--red); border-color: var(--red); }
+    button.btn-danger:hover { background: var(--red); color: #fff; }
+    button.btn-safe { background: rgba(34,197,94,0.15); color: var(--green); border-color: var(--green); }
+    button.btn-safe:hover { background: var(--green); color: #0f172a; }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--panel-2); color: var(--muted); font-size: 0.76rem; text-transform: uppercase; }
+    tr.alert-row { cursor: pointer; }
+    tr.alert-row:hover { background: rgba(56,189,248,0.08); }
+    tr.alert-row.selected { background: rgba(56,189,248,0.16); }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600;
+    }
+    .p-tp { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid var(--red); }
+    .p-fp { background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid var(--green); }
+    .p-nr { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid var(--amber); }
+    .detail { padding: 18px; }
+    .detail h2 { font-size: 1.05rem; margin-bottom: 10px; }
+    .meta-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      background: var(--panel-2); padding: 12px; border-radius: 8px; margin: 12px 0;
+      font-size: 0.84rem;
+    }
+    .section-title {
+      font-size: 0.78rem; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 0.05em; margin: 14px 0 6px;
+    }
+    .playbook { padding-left: 18px; font-size: 0.88rem; }
+    .playbook li { margin-bottom: 5px; }
+    .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    pre {
+      background: #020617; border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; font-size: 0.78rem; overflow-x: auto; color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AI-SOC-IDPS Triage Console <span class="badge-live">SQLite + Gemini 2.5</span></h1>
+      <div class="subtitle">Suricata Network IDPS + Wazuh SIEM + IOC Enrichment + Human-in-the-Loop Mini-SOAR</div>
+    </div>
+    <div>
+      <button onclick="loadAll()">Refresh</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="kpi-label">Total Alerts</div><div id="k-total" class="kpi-val c-blue">0</div></div>
+    <div class="kpi"><div class="kpi-label">True Positives</div><div id="k-tp" class="kpi-val c-red">0</div></div>
+    <div class="kpi"><div class="kpi-label">False Positives Filtered</div><div id="k-fp" class="kpi-val c-green">0</div></div>
+    <div class="kpi"><div class="kpi-label">Needs Review</div><div id="k-nr" class="kpi-val c-amber">0</div></div>
+    <div class="kpi"><div class="kpi-label">Avg AI Latency</div><div id="k-lat" class="kpi-val">0.0s</div></div>
+    <div class="kpi"><div class="kpi-label">SOAR Blocked</div><div id="k-blk" class="kpi-val c-red">0</div></div>
+  </section>
+
+  <div class="toolbar">
+    <button class="active" data-filter="" onclick="setFilter(this, '')">All Alerts</button>
+    <button data-filter="TRUE_POSITIVE" onclick="setFilter(this, 'TRUE_POSITIVE')">True Positive</button>
+    <button data-filter="FALSE_POSITIVE" onclick="setFilter(this, 'FALSE_POSITIVE')">False Positive</button>
+    <button data-filter="NEEDS_REVIEW" onclick="setFilter(this, 'NEEDS_REVIEW')">Needs Review</button>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule / Event</th>
+            <th>Source IP</th>
+            <th>AI Verdict</th>
+            <th>Conf.</th>
+            <th>SOAR Status</th>
+          </tr>
+        </thead>
+        <tbody id="alert-body">
+          <tr><td colspan="5" style="color:var(--muted);text-align:center;">No alerts processed yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card detail" id="detail-panel">
+      <h2>Incident Triage Detail</h2>
+      <p style="color:var(--muted);font-size:0.88rem;">Select an alert from the table to inspect AI reasoning, MITRE ATT&amp;CK mapping, remediation playbook, and trigger Human-in-the-Loop SOAR actions.</p>
+    </div>
+  </div>
+
+  <script>
+    let currentFilter = "";
+    let alertsCache = [];
+    let selectedId = null;
+
+    function pillClass(v) {
+      if (v === "TRUE_POSITIVE") return "pill p-tp";
+      if (v === "FALSE_POSITIVE") return "pill p-fp";
+      return "pill p-nr";
+    }
+
+    function setFilter(btn, verdict) {
+      currentFilter = verdict;
+      document.querySelectorAll(".toolbar button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      loadAll();
+    }
+
+    async function loadAll() {
+      const [mRes, aRes] = await Promise.all([
+        fetch("/metrics"),
+        fetch("/alerts?limit=50" + (currentFilter ? "&verdict=" + currentFilter : ""))
+      ]);
+      const metrics = await mRes.json();
+      const data = await aRes.json();
+
+      document.getElementById("k-total").textContent = metrics.total_processed;
+      document.getElementById("k-tp").textContent = metrics.verdicts.TRUE_POSITIVE || 0;
+      document.getElementById("k-fp").textContent = metrics.verdicts.FALSE_POSITIVE || 0;
+      document.getElementById("k-nr").textContent = metrics.verdicts.NEEDS_REVIEW || 0;
+      document.getElementById("k-lat").textContent = (metrics.avg_triage_latency_seconds || 0).toFixed(2) + "s";
+      document.getElementById("k-blk").textContent = metrics.blocked_actions || 0;
+
+      alertsCache = data.alerts || [];
+      renderTable();
+      if (selectedId) {
+        const found = alertsCache.find(x => x.alert.alert_id === selectedId);
+        if (found) renderDetail(found);
+      } else if (alertsCache.length > 0) {
+        selectAlert(alertsCache[0].alert.alert_id);
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("alert-body");
+      if (!alertsCache.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);text-align:center;">No alerts found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = alertsCache.map(item => `
+        <tr class="alert-row ${item.alert.alert_id === selectedId ? 'selected' : ''}"
+            onclick="selectAlert('${item.alert.alert_id}')">
+          <td>
+            <div style="font-weight:600">${item.alert.rule_description}</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Rule ${item.alert.rule_id} • ${item.latency_seconds}s</div>
+          </td>
+          <td><code>${item.alert.src_ip || 'N/A'}</code></td>
+          <td><span class="${pillClass(item.triage.verdict)}">${item.triage.verdict}</span></td>
+          <td>${item.triage.confidence}%</td>
+          <td style="font-size:0.78rem;color:var(--muted)">${item.soar_action_taken}</td>
+        </tr>
+      `).join("");
+    }
+
+    function selectAlert(id) {
+      selectedId = id;
+      renderTable();
+      const item = alertsCache.find(x => x.alert.alert_id === id);
+      if (item) renderDetail(item);
+    }
+
+    function renderDetail(item) {
+      const el = document.getElementById("detail-panel");
+      const playbook = (item.triage.remediation_playbook || [])
+        .map(s => `<li>${s}</li>`).join("");
+      el.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <h2>${item.alert.rule_description}</h2>
+          <span class="${pillClass(item.triage.verdict)}">${item.triage.verdict} (${item.triage.confidence}%)</span>
+        </div>
+        <p style="font-size:0.88rem;color:#cbd5e1;margin-top:6px;">${item.triage.summary}</p>
+        <div class="meta-grid">
+          <div><span style="color:var(--muted)">Source IP:</span> <code>${item.alert.src_ip || 'N/A'}</code></div>
+          <div><span style="color:var(--muted)">Severity:</span> <strong>${item.triage.severity}</strong></div>
+          <div><span style="color:var(--muted)">MITRE ATT&amp;CK:</span> ${(item.triage.mitre_attack || []).join(", ") || 'N/A'}</div>
+          <div><span style="color:var(--muted)">SOAR Status:</span> ${item.soar_action_taken}</div>
+        </div>
+        <div class="section-title">AI Technical Reasoning</div>
+        <p style="font-size:0.86rem;">${item.triage.reasoning}</p>
+        <div class="section-title">Remediation Playbook</div>
+        <ol class="playbook">${playbook}</ol>
+        <div class="section-title">Raw Payload / URI</div>
+        <pre>${item.alert.http_uri || item.alert.raw_log || 'N/A'}</pre>
+        <div class="actions">
+          <button class="btn-danger" onclick="approveBlock('${item.alert.alert_id}')">Approve Block IP (SOAR)</button>
+          <button class="btn-safe" onclick="dismissAlert('${item.alert.alert_id}')">Dismiss / Mark Benign</button>
+        </div>
+      `;
+    }
+
+    async function approveBlock(id) {
+      await fetch(`/alerts/${encodeURIComponent(id)}/approve-block`, { method: "POST" });
+      await loadAll();
+    }
+
+    async function dismissAlert(id) {
+      await fetch(`/alerts/${encodeURIComponent(id)}/dismiss`, { method: "POST" });
+      await loadAll();
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>

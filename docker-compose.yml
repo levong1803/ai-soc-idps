@@ -1,0 +1,17 @@
+services:
+  ai-triage:
+    build: ./ai-triage
+    container_name: ai-soc-triage
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./ai-triage/.env
+    restart: unless-stopped
+
+  # Vulnerable web target for lab testing (same OWASP Juice Shop used in your DACN)
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    container_name: soc-lab-victim-web
+    ports:
+      - "13000:3000"
+    restart: unless-stopped

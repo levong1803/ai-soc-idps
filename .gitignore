@@ -1,0 +1,22 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+ai-triage/.venv/
+
+# Secrets & Local Databases (NEVER COMMIT)
+.env
+*.env
+!.env.example
+ai-triage/.env
+ai-triage/data/
+*.db
+*.sqlite
+*.sqlite3
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,28 @@
+# =============================================================================
+# Custom Suricata IDPS Rules for AI-SOC-IDPS Lab
+# SID range: 1000001 - 1000099
+# =============================================================================
+
+# 1. Nmap SYN Port Scan (MITRE ATT&CK: T1046 - Network Service Discovery)
+alert tcp any any -> $HOME_NET any (msg:"CUSTOM-IDPS Possible Nmap SYN Port Scan"; flags:S,12; threshold:type both, track by_src, count 20, seconds 5; classtype:attempted-recon; sid:1000001; rev:1;)
+
+# 2. SSH Brute-Force Attempt (MITRE ATT&CK: T1110 - Brute Force)
+alert tcp any any -> $HOME_NET 22 (msg:"CUSTOM-IDPS SSH Brute-Force Attempt"; flags:S; threshold:type both, track by_src, count 8, seconds 30; classtype:attempted-admin; sid:1000002; rev:1;)
+
+# 3. HTTP SQL Injection (UNION SELECT) (MITRE ATT&CK: T1190)
+alert http any any -> $HOME_NET any (msg:"CUSTOM-IDPS HTTP SQL Injection UNION SELECT"; flow:to_server,established; http.uri; content:"union"; nocase; content:"select"; nocase; distance:0; classtype:web-application-attack; sid:1000003; rev:1;)
+
+# 4. HTTP SQL Injection (OR 1=1 / Auth Bypass) (MITRE ATT&CK: T1190)
+alert http any any -> $HOME_NET any (msg:"CUSTOM-IDPS HTTP SQL Injection Auth Bypass"; flow:to_server,established; http.uri; content:"or"; nocase; content:"1=1"; nocase; distance:0; classtype:web-application-attack; sid:1000004; rev:1;)
+
+# 5. HTTP Reflected XSS Attempt (MITRE ATT&CK: T1190)
+alert http any any -> $HOME_NET any (msg:"CUSTOM-IDPS HTTP Reflected XSS Attempt"; flow:to_server,established; http.uri; content:"<script"; nocase; classtype:web-application-attack; sid:1000005; rev:1;)
+
+# 6. Directory Traversal / LFI Attempt (MITRE ATT&CK: T1083 / T1190)
+alert http any any -> $HOME_NET any (msg:"CUSTOM-IDPS Path Traversal / LFI Attempt"; flow:to_server,established; http.uri; content:"../"; content:"etc/passwd"; nocase; distance:0; classtype:web-application-attack; sid:1000006; rev:1;)
+
+# 7. Suspicious Reverse Shell Payload (MITRE ATT&CK: T1059 - Command & Scripting Interpreter)
+alert tcp any any -> any any (msg:"CUSTOM-IDPS Possible Interactive Reverse Shell"; flow:established; content:"/bin/bash"; content:"-i"; distance:0; classtype:trojan-activity; sid:1000007; rev:1;)
+
+# 8. Automated Scanner User-Agent (SQLMap / Nikto) (MITRE ATT&CK: T1595)
+alert http any any -> $HOME_NET any (msg:"CUSTOM-IDPS Automated Security Scanner Detected"; flow:to_server,established; http.user_agent; pcre:"/(sqlmap|nikto|gobuster|dirb)/i"; classtype:attempted-recon; sid:1000008; rev:1;)
