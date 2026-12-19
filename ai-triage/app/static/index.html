@@ -1,284 +1,920 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI-SOC-IDPS | Automated Triage & Mini-SOAR Console</title>
+  <title>SOC Alert Triage Console</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --panel: #111827;
-      --panel-2: #1e293b;
-      --border: #334155;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --red: #ef4444;
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --blue: #38bdf8;
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #d8dee6;
+      --border-strong: #bcc6d4;
+      --text: #111827;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --row-hover: #f1f5f9;
+      --row-selected: #e8f0fe;
+      --code-bg: #f1f5f9;
+      --code-text: #0f172a;
+
+      --sev-crit: #b91c1c;
+      --sev-crit-bg: #fef2f2;
+      --sev-high: #c2410c;
+      --sev-high-bg: #fff7ed;
+      --sev-med: #a16207;
+      --sev-med-bg: #fefce8;
+      --sev-low: #15803d;
+      --sev-low-bg: #f0fdf4;
     }
+
+    html[data-theme="dark"] {
+      --bg: #111418;
+      --surface: #181c22;
+      --surface-alt: #1e242c;
+      --border: #2c3440;
+      --border-strong: #3e4856;
+      --text: #e6edf3;
+      --text-secondary: #a8b3c2;
+      --text-muted: #7d8999;
+      --accent: #60a5fa;
+      --accent-soft: #1a273b;
+      --row-hover: #212832;
+      --row-selected: #1d2d44;
+      --code-bg: #0f1318;
+      --code-text: #d1d9e0;
+
+      --sev-crit: #f87171;
+      --sev-crit-bg: #35181a;
+      --sev-high: #fb923c;
+      --sev-high-bg: #332012;
+      --sev-med: #facc15;
+      --sev-med-bg: #2f2812;
+      --sev-low: #4ade80;
+      --sev-low-bg: #132b1d;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
-      padding: 24px;
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
     }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
+    .mono {
+      font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top operational bar */
+    .topbar {
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding-bottom: 16px;
+      padding: 0 20px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
     }
-    header h1 { font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
-    .badge-live {
-      font-size: 0.72rem; background: rgba(34,197,94,0.15); color: var(--green);
-      border: 1px solid var(--green); padding: 2px 8px; border-radius: 999px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .subtitle { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 14px;
-      margin-bottom: 24px;
+    .brand-mark {
+      width: 10px;
+      height: 10px;
+      background: var(--accent);
+      border-radius: 2px;
     }
-    .kpi {
-      background: var(--panel);
+    .brand h1 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .brand-sep { color: var(--border-strong); }
+    .brand-sub {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 4px 8px;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
+      border-radius: 4px;
+      background: var(--surface-alt);
     }
-    .kpi-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
-    .kpi-val { font-size: 1.7rem; font-weight: 700; margin-top: 6px; }
-    .c-red { color: var(--red); }
-    .c-green { color: var(--green); }
-    .c-amber { color: var(--amber); }
-    .c-blue { color: var(--blue); }
-    .toolbar {
-      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
-      margin-bottom: 16px;
+
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 14px 20px 24px;
     }
-    button {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
-    }
-    button:hover { border-color: var(--blue); }
-    button.active { background: var(--blue); color: #0f172a; font-weight: 600; border-color: var(--blue); }
-    button.btn-danger { background: rgba(239,68,68,0.15); color: var(--red); border-color: var(--red); }
-    button.btn-danger:hover { background: var(--red); color: #fff; }
-    button.btn-safe { background: rgba(34,197,94,0.15); color: var(--green); border-color: var(--green); }
-    button.btn-safe:hover { background: var(--green); color: #0f172a; }
-    .layout {
+
+    /* Cohesive single-bar metric strip */
+    .metric-strip {
       display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 18px;
-      align-items: start;
-    }
-    @media (max-width: 1024px) { .layout { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--panel);
+      grid-template-columns: repeat(7, minmax(110px, 1fr));
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 5px;
+      margin-bottom: 10px;
       overflow: hidden;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
-    th { background: var(--panel-2); color: var(--muted); font-size: 0.76rem; text-transform: uppercase; }
+    @media (max-width: 980px) {
+      .metric-strip { grid-template-columns: repeat(3, 1fr); }
+    }
+    .metric-cell {
+      padding: 10px 14px;
+      border-right: 1px solid var(--border);
+    }
+    .metric-cell:last-child { border-right: none; }
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .metric-val {
+      font-size: 20px;
+      font-weight: 600;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .val-crit { color: var(--sev-crit); }
+    .val-low { color: var(--sev-low); }
+    .val-med { color: var(--sev-med); }
+    .val-accent { color: var(--accent); }
+
+    /* MITRE summary strip */
+    .mitre-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .mitre-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      font-size: 11.5px;
+    }
+    .mitre-count {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Filter toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      width: 260px;
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+    }
+    .search-input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+    select {
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .seg-btn {
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn:hover { background: var(--row-hover); color: var(--text); }
+    .seg-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 5px 11px;
+      font-size: 12px;
+      cursor: pointer;
+      font-weight: 500;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:hover { background: var(--row-hover); }
+    .btn-danger {
+      background: var(--sev-crit-bg);
+      color: var(--sev-crit);
+      border-color: var(--sev-crit);
+    }
+    .btn-danger:hover {
+      background: var(--sev-crit);
+      color: #ffffff;
+    }
+    .btn-safe {
+      background: var(--sev-low-bg);
+      color: var(--sev-low);
+      border-color: var(--sev-low);
+    }
+    .btn-safe:hover {
+      background: var(--sev-low);
+      color: #ffffff;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { opacity: 0.92; }
+
+    /* Split master-detail workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.32fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    /* Alert queue table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
     tr.alert-row { cursor: pointer; }
-    tr.alert-row:hover { background: rgba(56,189,248,0.08); }
-    tr.alert-row.selected { background: rgba(56,189,248,0.16); }
-    .pill {
-      display: inline-block; padding: 2px 8px; border-radius: 999px;
-      font-size: 0.72rem; font-weight: 600;
+    tr.alert-row:hover { background: var(--row-hover); }
+    tr.alert-row.selected { background: var(--row-selected); }
+    .rule-title {
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 2px;
     }
-    .p-tp { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid var(--red); }
-    .p-fp { background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid var(--green); }
-    .p-nr { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid var(--amber); }
-    .detail { padding: 18px; }
-    .detail h2 { font-size: 1.05rem; margin-bottom: 10px; }
-    .meta-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-      background: var(--panel-2); padding: 12px; border-radius: 8px; margin: 12px 0;
-      font-size: 0.84rem;
+    .rule-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
     }
-    .section-title {
-      font-size: 0.78rem; color: var(--muted); text-transform: uppercase;
-      letter-spacing: 0.05em; margin: 14px 0 6px;
+
+    /* Semantic badges */
+    .tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
     }
-    .playbook { padding-left: 18px; font-size: 0.88rem; }
-    .playbook li { margin-bottom: 5px; }
-    .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
-    pre {
-      background: #020617; border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px; font-size: 0.78rem; overflow-x: auto; color: #cbd5e1;
+    .t-tp { background: var(--sev-crit-bg); color: var(--sev-crit); border-color: var(--sev-crit); }
+    .t-fp { background: var(--sev-low-bg); color: var(--sev-low); border-color: var(--sev-low); }
+    .t-nr { background: var(--sev-med-bg); color: var(--sev-med); border-color: var(--sev-med); }
+    .t-pi { background: var(--sev-high-bg); color: var(--sev-high); border-color: var(--sev-high); margin-left: 4px; }
+    .sev-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .dot-CRITICAL { background: var(--sev-crit); }
+    .dot-HIGH { background: var(--sev-high); }
+    .dot-MEDIUM { background: var(--sev-med); }
+    .dot-LOW, .dot-INFO { background: var(--sev-low); }
+
+    /* Inspector panel */
+    .inspector-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .inspector-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .inspector-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      padding: 0 12px;
+    }
+    .tab-btn {
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+    .inspector-body {
+      padding: 14px 16px;
+    }
+    .pi-banner {
+      background: var(--sev-crit-bg);
+      border: 1px solid var(--sev-crit);
+      color: var(--sev-crit);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    .meta-table {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      margin: 10px 0 12px;
+      font-size: 12px;
+    }
+    .meta-k {
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .meta-v {
+      margin-top: 1px;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .sub-heading {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 12px 0 5px;
+    }
+    .playbook-list {
+      padding-left: 18px;
+      font-size: 12.5px;
+    }
+    .playbook-list li { margin-bottom: 4px; }
+    pre.code-block {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+      font-size: 11.5px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 240px;
+    }
+    textarea.note-box {
+      width: 100%;
+      min-height: 62px;
+      padding: 7px 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      resize: vertical;
+    }
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .audit-item {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .audit-item:last-child { border-bottom: none; }
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .status-toast {
+      font-size: 12px;
+      color: var(--sev-low);
+      margin-left: auto;
     }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>AI-SOC-IDPS Triage Console <span class="badge-live">SQLite + Gemini 2.5</span></h1>
-      <div class="subtitle">Suricata Network IDPS + Wazuh SIEM + IOC Enrichment + Human-in-the-Loop Mini-SOAR</div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <h1>SOC Alert Triage Console</h1>
+      <span class="brand-sep">/</span>
+      <span class="brand-sub">Suricata IDPS &bull; Wazuh SIEM &bull; Mini-SOAR</span>
     </div>
-    <div>
-      <button onclick="loadAll()">Refresh</button>
+    <div class="topbar-controls">
+      <label class="toggle-label">
+        <input type="checkbox" id="auto-refresh" />
+        Auto-refresh (5s)
+      </label>
+      <a class="btn" href="/alerts/export.csv">Export CSV</a>
+      <button class="btn" id="theme-toggle" type="button">Dark mode</button>
+      <button class="btn btn-primary" id="refresh-btn" type="button">Refresh</button>
     </div>
   </header>
 
-  <section class="kpis">
-    <div class="kpi"><div class="kpi-label">Total Alerts</div><div id="k-total" class="kpi-val c-blue">0</div></div>
-    <div class="kpi"><div class="kpi-label">True Positives</div><div id="k-tp" class="kpi-val c-red">0</div></div>
-    <div class="kpi"><div class="kpi-label">False Positives Filtered</div><div id="k-fp" class="kpi-val c-green">0</div></div>
-    <div class="kpi"><div class="kpi-label">Needs Review</div><div id="k-nr" class="kpi-val c-amber">0</div></div>
-    <div class="kpi"><div class="kpi-label">Avg AI Latency</div><div id="k-lat" class="kpi-val">0.0s</div></div>
-    <div class="kpi"><div class="kpi-label">SOAR Blocked</div><div id="k-blk" class="kpi-val c-red">0</div></div>
-  </section>
+  <main class="container">
+    <section class="metric-strip" aria-label="Queue metrics">
+      <div class="metric-cell">
+        <div class="metric-label">Processed</div>
+        <div id="m-total" class="metric-val val-accent">0</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">True Positive</div>
+        <div id="m-tp" class="metric-val val-crit">0</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">False Positive</div>
+        <div id="m-fp" class="metric-val val-low">0</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">Needs Review</div>
+        <div id="m-nr" class="metric-val val-med">0</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">Prompt-Inj Flag</div>
+        <div id="m-pi" class="metric-val val-crit">0</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">SOAR Blocked</div>
+        <div id="m-blk" class="metric-val">0</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">Avg Latency</div>
+        <div id="m-lat" class="metric-val">0.00s</div>
+      </div>
+    </section>
 
-  <div class="toolbar">
-    <button class="active" data-filter="" onclick="setFilter(this, '')">All Alerts</button>
-    <button data-filter="TRUE_POSITIVE" onclick="setFilter(this, 'TRUE_POSITIVE')">True Positive</button>
-    <button data-filter="FALSE_POSITIVE" onclick="setFilter(this, 'FALSE_POSITIVE')">False Positive</button>
-    <button data-filter="NEEDS_REVIEW" onclick="setFilter(this, 'NEEDS_REVIEW')">Needs Review</button>
-  </div>
-
-  <div class="layout">
-    <div class="card">
-      <table>
-        <thead>
-          <tr>
-            <th>Rule / Event</th>
-            <th>Source IP</th>
-            <th>AI Verdict</th>
-            <th>Conf.</th>
-            <th>SOAR Status</th>
-          </tr>
-        </thead>
-        <tbody id="alert-body">
-          <tr><td colspan="5" style="color:var(--muted);text-align:center;">No alerts processed yet.</td></tr>
-        </tbody>
-      </table>
+    <div class="mitre-bar" id="mitre-bar">
+      <span>Top MITRE ATT&amp;CK:</span>
+      <span style="color:var(--text-muted)">None recorded</span>
     </div>
 
-    <div class="card detail" id="detail-panel">
-      <h2>Incident Triage Detail</h2>
-      <p style="color:var(--muted);font-size:0.88rem;">Select an alert from the table to inspect AI reasoning, MITRE ATT&amp;CK mapping, remediation playbook, and trigger Human-in-the-Loop SOAR actions.</p>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <input id="search-input" class="search-input" type="search" placeholder="Filter by IP, rule ID, URI, payload..." />
+        <div class="seg-group" id="verdict-group">
+          <button class="seg-btn active" data-verdict="" type="button">All</button>
+          <button class="seg-btn" data-verdict="TRUE_POSITIVE" type="button">True Positive</button>
+          <button class="seg-btn" data-verdict="FALSE_POSITIVE" type="button">False Positive</button>
+          <button class="seg-btn" data-verdict="NEEDS_REVIEW" type="button">Needs Review</button>
+        </div>
+        <select id="severity-select" aria-label="Filter by severity">
+          <option value="">All severities</option>
+          <option value="CRITICAL">Critical</option>
+          <option value="HIGH">High</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="LOW">Low</option>
+        </select>
+      </div>
+      <div id="queue-count" class="mono" style="font-size:12px;color:var(--text-muted)">0 alerts shown</div>
     </div>
-  </div>
+
+    <div class="workspace">
+      <section class="panel" aria-label="Alert queue">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:43%">Detection Rule / Telemetry</th>
+              <th style="width:17%">Source IP</th>
+              <th style="width:17%">Verdict</th>
+              <th style="width:8%">Conf.</th>
+              <th style="width:15%">SOAR</th>
+            </tr>
+          </thead>
+          <tbody id="alert-tbody">
+            <tr><td colspan="5" class="empty-state">No alerts ingested yet. Run simulate_alerts.py or send live Suricata/Wazuh traffic.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <aside class="panel" id="inspector" aria-label="Incident inspector">
+        <div class="empty-state">Select an alert in the queue to inspect triage evidence, MITRE ATT&amp;CK mapping, raw logs, and SOAR controls.</div>
+      </aside>
+    </div>
+  </main>
 
   <script>
-    let currentFilter = "";
-    let alertsCache = [];
-    let selectedId = null;
+    const state = {
+      verdict: "",
+      severity: "",
+      query: "",
+      activeTab: "triage",
+      selectedId: null,
+      alerts: [],
+      auditCache: {},
+      timer: null,
+    };
 
-    function pillClass(v) {
-      if (v === "TRUE_POSITIVE") return "pill p-tp";
-      if (v === "FALSE_POSITIVE") return "pill p-fp";
-      return "pill p-nr";
+    /** Strictly escape untrusted log/telemetry strings before inserting into HTML (Stored XSS prevention). */
+    function esc(value) {
+      if (value === null || value === undefined) return "";
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
-    function setFilter(btn, verdict) {
-      currentFilter = verdict;
-      document.querySelectorAll(".toolbar button").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      loadAll();
+    function verdictClass(v) {
+      if (v === "TRUE_POSITIVE") return "tag t-tp";
+      if (v === "FALSE_POSITIVE") return "tag t-fp";
+      return "tag t-nr";
     }
 
-    async function loadAll() {
+    function shortTime(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso).slice(0, 19);
+      return d.toISOString().replace("T", " ").slice(0, 19) + "Z";
+    }
+
+    async function fetchMetricsAndAlerts() {
+      const params = new URLSearchParams({ limit: "100" });
+      if (state.verdict) params.set("verdict", state.verdict);
+      if (state.severity) params.set("severity", state.severity);
+      if (state.query.trim()) params.set("q", state.query.trim());
+
       const [mRes, aRes] = await Promise.all([
         fetch("/metrics"),
-        fetch("/alerts?limit=50" + (currentFilter ? "&verdict=" + currentFilter : ""))
+        fetch("/alerts?" + params.toString()),
       ]);
       const metrics = await mRes.json();
       const data = await aRes.json();
 
-      document.getElementById("k-total").textContent = metrics.total_processed;
-      document.getElementById("k-tp").textContent = metrics.verdicts.TRUE_POSITIVE || 0;
-      document.getElementById("k-fp").textContent = metrics.verdicts.FALSE_POSITIVE || 0;
-      document.getElementById("k-nr").textContent = metrics.verdicts.NEEDS_REVIEW || 0;
-      document.getElementById("k-lat").textContent = (metrics.avg_triage_latency_seconds || 0).toFixed(2) + "s";
-      document.getElementById("k-blk").textContent = metrics.blocked_actions || 0;
+      document.getElementById("m-total").textContent = metrics.total_processed ?? 0;
+      document.getElementById("m-tp").textContent = metrics.verdicts?.TRUE_POSITIVE ?? 0;
+      document.getElementById("m-fp").textContent = metrics.verdicts?.FALSE_POSITIVE ?? 0;
+      document.getElementById("m-nr").textContent = metrics.verdicts?.NEEDS_REVIEW ?? 0;
+      document.getElementById("m-pi").textContent = metrics.prompt_injection_flagged ?? 0;
+      document.getElementById("m-blk").textContent = metrics.blocked_actions ?? 0;
+      document.getElementById("m-lat").textContent = (metrics.avg_triage_latency_seconds ?? 0).toFixed(2) + "s";
 
-      alertsCache = data.alerts || [];
+      const mitreBar = document.getElementById("mitre-bar");
+      const mitreTop = metrics.mitre_top || [];
+      if (mitreTop.length) {
+        mitreBar.innerHTML = "<span>Top MITRE ATT&amp;CK:</span>" + mitreTop.map(m =>
+          `<span class="mitre-chip mono">${esc(m.technique)} <span class="mitre-count">${esc(m.count)}</span></span>`
+        ).join("");
+      } else {
+        mitreBar.innerHTML = '<span>Top MITRE ATT&amp;CK:</span><span style="color:var(--text-muted)">None recorded</span>';
+      }
+
+      state.alerts = data.alerts || [];
+      document.getElementById("queue-count").textContent = `${state.alerts.length} alerts shown`;
       renderTable();
-      if (selectedId) {
-        const found = alertsCache.find(x => x.alert.alert_id === selectedId);
-        if (found) renderDetail(found);
-      } else if (alertsCache.length > 0) {
-        selectAlert(alertsCache[0].alert.alert_id);
+
+      if (state.selectedId) {
+        const found = state.alerts.find(item => item.alert.alert_id === state.selectedId);
+        if (found) {
+          await renderInspector(found);
+          return;
+        }
+      }
+      if (state.alerts.length > 0) {
+        state.selectedId = state.alerts[0].alert.alert_id;
+        renderTable();
+        await renderInspector(state.alerts[0]);
+      } else {
+        document.getElementById("inspector").innerHTML =
+          '<div class="empty-state">No alerts match the current filter criteria.</div>';
       }
     }
 
     function renderTable() {
-      const tbody = document.getElementById("alert-body");
-      if (!alertsCache.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);text-align:center;">No alerts found.</td></tr>';
+      const tbody = document.getElementById("alert-tbody");
+      if (!state.alerts.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No matching alerts found.</td></tr>';
         return;
       }
-      tbody.innerHTML = alertsCache.map(item => `
-        <tr class="alert-row ${item.alert.alert_id === selectedId ? 'selected' : ''}"
-            onclick="selectAlert('${item.alert.alert_id}')">
-          <td>
-            <div style="font-weight:600">${item.alert.rule_description}</div>
-            <div style="font-size:0.75rem;color:var(--muted)">Rule ${item.alert.rule_id} • ${item.latency_seconds}s</div>
-          </td>
-          <td><code>${item.alert.src_ip || 'N/A'}</code></td>
-          <td><span class="${pillClass(item.triage.verdict)}">${item.triage.verdict}</span></td>
-          <td>${item.triage.confidence}%</td>
-          <td style="font-size:0.78rem;color:var(--muted)">${item.soar_action_taken}</td>
-        </tr>
-      `).join("");
+
+      tbody.innerHTML = state.alerts.map((item, idx) => {
+        const a = item.alert;
+        const t = item.triage;
+        const selected = a.alert_id === state.selectedId ? " selected" : "";
+        const piTag = item.prompt_injection_flag ? '<span class="tag t-pi" title="Indirect Prompt Injection Suspected">PI</span>' : "";
+        const sev = esc(t.severity || "MEDIUM");
+        return `
+          <tr class="alert-row${selected}" data-idx="${idx}">
+            <td>
+              <div class="rule-title"><span class="sev-dot dot-${sev}"></span>${esc(a.rule_description)}</div>
+              <div class="rule-sub mono">rule:${esc(a.rule_id)} &bull; ${esc(a.source || "wazuh")} &bull; ${esc(shortTime(item.processed_at))} &bull; ${esc(item.latency_seconds)}s</div>
+            </td>
+            <td class="mono">${esc(a.src_ip || "N/A")}</td>
+            <td><span class="${verdictClass(t.verdict)}">${esc(t.verdict)}</span>${piTag}</td>
+            <td class="mono">${esc(t.confidence)}%</td>
+            <td class="mono" style="font-size:11.5px;color:var(--text-secondary)">${esc(item.soar_action_taken)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll("tr.alert-row").forEach(row => {
+        row.addEventListener("click", async () => {
+          const item = state.alerts[Number(row.dataset.idx)];
+          if (!item) return;
+          state.selectedId = item.alert.alert_id;
+          renderTable();
+          await renderInspector(item);
+        });
+      });
     }
 
-    function selectAlert(id) {
-      selectedId = id;
-      renderTable();
-      const item = alertsCache.find(x => x.alert.alert_id === id);
-      if (item) renderDetail(item);
+    async function loadAuditTrail(alertId) {
+      const res = await fetch(`/alerts/${encodeURIComponent(alertId)}/audit`);
+      const data = await res.json();
+      state.auditCache[alertId] = data.events || [];
+      return state.auditCache[alertId];
     }
 
-    function renderDetail(item) {
-      const el = document.getElementById("detail-panel");
-      const playbook = (item.triage.remediation_playbook || [])
-        .map(s => `<li>${s}</li>`).join("");
-      el.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <h2>${item.alert.rule_description}</h2>
-          <span class="${pillClass(item.triage.verdict)}">${item.triage.verdict} (${item.triage.confidence}%)</span>
+    async function renderInspector(item, toastMsg = "") {
+      const panel = document.getElementById("inspector");
+      const a = item.alert;
+      const t = item.triage;
+      const ioc = item.ioc || {};
+
+      let auditEvents = state.auditCache[a.alert_id];
+      if (state.activeTab === "audit" || !auditEvents) {
+        auditEvents = await loadAuditTrail(a.alert_id);
+      }
+
+      const headerHtml = `
+        <div class="inspector-header">
+          <div class="inspector-top">
+            <div>
+              <div class="inspector-title">${esc(a.rule_description)}</div>
+              <div class="rule-sub mono" style="margin-top:2px;">ID ${esc(a.alert_id)} &bull; Agent ${esc(a.agent_name)} &bull; Level ${esc(a.rule_level)}</div>
+            </div>
+            <div>
+              <span class="${verdictClass(t.verdict)}">${esc(t.verdict)} (${esc(t.confidence)}%)</span>
+            </div>
+          </div>
         </div>
-        <p style="font-size:0.88rem;color:#cbd5e1;margin-top:6px;">${item.triage.summary}</p>
-        <div class="meta-grid">
-          <div><span style="color:var(--muted)">Source IP:</span> <code>${item.alert.src_ip || 'N/A'}</code></div>
-          <div><span style="color:var(--muted)">Severity:</span> <strong>${item.triage.severity}</strong></div>
-          <div><span style="color:var(--muted)">MITRE ATT&amp;CK:</span> ${(item.triage.mitre_attack || []).join(", ") || 'N/A'}</div>
-          <div><span style="color:var(--muted)">SOAR Status:</span> ${item.soar_action_taken}</div>
-        </div>
-        <div class="section-title">AI Technical Reasoning</div>
-        <p style="font-size:0.86rem;">${item.triage.reasoning}</p>
-        <div class="section-title">Remediation Playbook</div>
-        <ol class="playbook">${playbook}</ol>
-        <div class="section-title">Raw Payload / URI</div>
-        <pre>${item.alert.http_uri || item.alert.raw_log || 'N/A'}</pre>
-        <div class="actions">
-          <button class="btn-danger" onclick="approveBlock('${item.alert.alert_id}')">Approve Block IP (SOAR)</button>
-          <button class="btn-safe" onclick="dismissAlert('${item.alert.alert_id}')">Dismiss / Mark Benign</button>
+        <div class="tabs">
+          <button class="tab-btn ${state.activeTab === "triage" ? "active" : ""}" data-tab="triage" type="button">Triage &amp; Playbook</button>
+          <button class="tab-btn ${state.activeTab === "raw" ? "active" : ""}" data-tab="raw" type="button">Raw Telemetry &amp; IOC</button>
+          <button class="tab-btn ${state.activeTab === "audit" ? "active" : ""}" data-tab="audit" type="button">Audit Trail (${auditEvents.length})</button>
         </div>
       `;
+
+      let bodyHtml = "";
+      if (state.activeTab === "triage") {
+        const piBanner = item.prompt_injection_flag
+          ? `<div class="pi-banner"><strong>OWASP LLM01 Warning:</strong> Suspected indirect prompt injection detected in telemetry (${esc((t.prompt_injection_indicators || []).join(", "))}). Automated downgrade to FALSE_POSITIVE is blocked by guardrail.</div>`
+          : "";
+        const playbookItems = (t.remediation_playbook || []).map(step => `<li>${esc(step)}</li>`).join("");
+        bodyHtml = `
+          ${piBanner}
+          <p>${esc(t.summary)}</p>
+          <div class="meta-table">
+            <div><div class="meta-k">Source -&gt; Destination</div><div class="meta-v mono">${esc(a.src_ip || "N/A")} -&gt; ${esc(a.dst_ip || "N/A")}${a.dst_port ? ":" + esc(a.dst_port) : ""}</div></div>
+            <div><div class="meta-k">Severity / Action</div><div class="meta-v"><strong>${esc(t.severity)}</strong> &bull; Rec: <span class="mono">${esc(t.recommended_action)}</span></div></div>
+            <div><div class="meta-k">MITRE ATT&amp;CK</div><div class="meta-v mono">${esc((t.mitre_attack || []).join(", ") || "N/A")}</div></div>
+            <div><div class="meta-k">SOAR / Analyst Status</div><div class="meta-v mono">${esc(item.soar_action_taken)} (${esc(item.analyst_status || "PENDING")})</div></div>
+            <div><div class="meta-k">IOC Enrichment</div><div class="meta-v">${esc(ioc.note || "None")}</div></div>
+            <div><div class="meta-k">Triage Latency</div><div class="meta-v mono">${esc(item.latency_seconds)}s</div></div>
+          </div>
+
+          <div class="sub-heading">Technical Reasoning</div>
+          <p>${esc(t.reasoning)}</p>
+
+          <div class="sub-heading">Remediation Playbook</div>
+          <ol class="playbook-list">${playbookItems || "<li>No playbook steps returned.</li>"}</ol>
+
+          <div class="sub-heading">Analyst Investigation Notes</div>
+          <textarea id="analyst-note" class="note-box" placeholder="Document triage findings or escalation ticket ID...">${esc(item.analyst_notes || "")}</textarea>
+
+          <div class="action-bar">
+            <button class="btn btn-danger" id="btn-approve-block" type="button">Approve Block IP</button>
+            <button class="btn btn-safe" id="btn-dismiss" type="button">Dismiss / Benign</button>
+            <button class="btn" id="btn-save-note" type="button">Save Note</button>
+            <a class="btn" href="/alerts/${encodeURIComponent(a.alert_id)}/export">Export MD</a>
+            ${toastMsg ? `<span class="status-toast">${esc(toastMsg)}</span>` : ""}
+          </div>
+        `;
+      } else if (state.activeTab === "raw") {
+        bodyHtml = `
+          <div class="sub-heading">HTTP URI / Endpoint</div>
+          <pre class="code-block mono">${esc(a.http_uri || "N/A")}</pre>
+          <div class="sub-heading">HTTP User-Agent</div>
+          <pre class="code-block mono">${esc(a.user_agent || "N/A")}</pre>
+          <div class="sub-heading">Raw Telemetry Log</div>
+          <pre class="code-block mono">${esc(a.raw_log || "N/A")}</pre>
+          <div class="sub-heading">IOC Enrichment Payload</div>
+          <pre class="code-block mono">${esc(JSON.stringify(ioc, null, 2))}</pre>
+        `;
+      } else {
+        const rows = auditEvents.map(ev => `
+          <div class="audit-item">
+            <div class="mono" style="font-size:11px;color:var(--text-muted)">${esc(shortTime(ev.timestamp))} &bull; <strong>${esc(ev.actor)}</strong></div>
+            <div style="margin-top:2px;"><span class="tag t-nr">${esc(ev.action)}</span> <span style="color:var(--text-secondary)">${esc(ev.details)}</span></div>
+          </div>
+        `).join("");
+        bodyHtml = rows || '<div class="empty-state">No audit trail events yet.</div>';
+      }
+
+      panel.innerHTML = headerHtml + `<div class="inspector-body">${bodyHtml}</div>`;
+
+      panel.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          state.activeTab = btn.dataset.tab;
+          await renderInspector(item);
+        });
+      });
+
+      const approveBtn = document.getElementById("btn-approve-block");
+      if (approveBtn) {
+        approveBtn.addEventListener("click", async () => {
+          const note = document.getElementById("analyst-note")?.value || "";
+          if (!confirm(`Confirm SOAR firewall-drop block for source IP ${a.src_ip || "N/A"}?`)) return;
+          await fetch(`/alerts/${encodeURIComponent(a.alert_id)}/approve-block`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ actor: "soc-analyst", note }),
+          });
+          delete state.auditCache[a.alert_id];
+          await fetchMetricsAndAlerts();
+        });
+      }
+
+      const dismissBtn = document.getElementById("btn-dismiss");
+      if (dismissBtn) {
+        dismissBtn.addEventListener("click", async () => {
+          const note = document.getElementById("analyst-note")?.value || "";
+          await fetch(`/alerts/${encodeURIComponent(a.alert_id)}/dismiss`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ actor: "soc-analyst", note }),
+          });
+          delete state.auditCache[a.alert_id];
+          await fetchMetricsAndAlerts();
+        });
+      }
+
+      const saveNoteBtn = document.getElementById("btn-save-note");
+      if (saveNoteBtn) {
+        saveNoteBtn.addEventListener("click", async () => {
+          const note = document.getElementById("analyst-note")?.value || "";
+          await fetch(`/alerts/${encodeURIComponent(a.alert_id)}/note`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ actor: "soc-analyst", note }),
+          });
+          delete state.auditCache[a.alert_id];
+          item.analyst_notes = note;
+          await renderInspector(item, "Note saved");
+        });
+      }
     }
 
-    async function approveBlock(id) {
-      await fetch(`/alerts/${encodeURIComponent(id)}/approve-block`, { method: "POST" });
-      await loadAll();
-    }
+    // Bind global controls
+    document.getElementById("verdict-group").querySelectorAll(".seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.verdict = btn.dataset.verdict;
+        document.querySelectorAll("#verdict-group .seg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        fetchMetricsAndAlerts();
+      });
+    });
 
-    async function dismissAlert(id) {
-      await fetch(`/alerts/${encodeURIComponent(id)}/dismiss`, { method: "POST" });
-      await loadAll();
-    }
+    document.getElementById("severity-select").addEventListener("change", e => {
+      state.severity = e.target.value;
+      fetchMetricsAndAlerts();
+    });
 
-    loadAll();
+    let searchDebounce = null;
+    document.getElementById("search-input").addEventListener("input", e => {
+      state.query = e.target.value;
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(fetchMetricsAndAlerts, 200);
+    });
+
+    document.getElementById("refresh-btn").addEventListener("click", fetchMetricsAndAlerts);
+
+    document.getElementById("auto-refresh").addEventListener("change", e => {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+      if (e.target.checked) {
+        state.timer = setInterval(fetchMetricsAndAlerts, 5000);
+      }
+    });
+
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      document.getElementById("theme-toggle").textContent = next === "dark" ? "Light mode" : "Dark mode";
+    });
+
+    fetchMetricsAndAlerts();
   </script>
 </body>
 </html>
