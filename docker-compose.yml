@@ -17,9 +17,9 @@ services:
       - NET_ADMIN
       - NET_RAW
       - SYS_NICE
-    command: ["-i", "eth0", "-S", "/etc/suricata/rules/custom.rules", "-k", "none"]
+    command: ["-i", "eth0", "-S", "/opt/custom-rules/custom.rules", "-k", "none"]
     volumes:
-      - ./rules/suricata/custom.rules:/etc/suricata/rules/custom.rules:ro
+      - ./rules/suricata/custom.rules:/opt/custom-rules/custom.rules:ro
       - suricata_logs:/var/log/suricata
     depends_on:
       - juice-shop

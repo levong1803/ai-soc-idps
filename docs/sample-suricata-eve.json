@@ -1,0 +1,140 @@
+[
+  {
+    "timestamp": "2026-12-19T11:05:38.712975+0000",
+    "flow_id": 745712199833123,
+    "in_iface": "eth0",
+    "event_type": "alert",
+    "src_ip": "172.18.0.1",
+    "src_port": 52166,
+    "dest_ip": "172.18.0.3",
+    "dest_port": 3000,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 1000010,
+      "rev": 1,
+      "signature": "CUSTOM-IDPS Exposed .git Directory Probe",
+      "category": "Web Application Attack",
+      "severity": 1
+    },
+    "http": {
+      "hostname": "127.0.0.1",
+      "http_port": 13000,
+      "url": "/.git/config",
+      "http_user_agent": "curl/8.22.0",
+      "http_content_type": "text/html",
+      "http_method": "GET",
+      "protocol": "HTTP/1.1",
+      "status": 200,
+      "length": 979
+    },
+    "app_proto": "http",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 4,
+      "pkts_toclient": 7,
+      "bytes_toserver": 362,
+      "bytes_toclient": 7710,
+      "start": "2026-12-19T11:05:38.697912+0000",
+      "src_ip": "172.18.0.1",
+      "dest_ip": "172.18.0.3",
+      "src_port": 52166,
+      "dest_port": 3000
+    }
+  },
+  {
+    "timestamp": "2026-12-19T11:06:23.177685+0000",
+    "flow_id": 2068344107505185,
+    "in_iface": "eth0",
+    "event_type": "alert",
+    "src_ip": "172.18.0.1",
+    "src_port": 35942,
+    "dest_ip": "172.18.0.3",
+    "dest_port": 3000,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 1000006,
+      "rev": 2,
+      "signature": "CUSTOM-IDPS Path Traversal / LFI Attempt",
+      "category": "Web Application Attack",
+      "severity": 1
+    },
+    "http": {
+      "hostname": "127.0.0.1",
+      "http_port": 13000,
+      "url": "/ftp/../../../../etc/passwd",
+      "http_user_agent": "curl/8.22.0",
+      "http_content_type": "text/html",
+      "http_method": "GET",
+      "protocol": "HTTP/1.1",
+      "status": 403,
+      "length": 1098
+    },
+    "app_proto": "http",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 4,
+      "pkts_toclient": 5,
+      "bytes_toserver": 377,
+      "bytes_toclient": 3719,
+      "start": "2026-12-19T11:06:23.153893+0000",
+      "src_ip": "172.18.0.1",
+      "dest_ip": "172.18.0.3",
+      "src_port": 35942,
+      "dest_port": 3000
+    }
+  },
+  {
+    "timestamp": "2026-12-19T11:06:28.246416+0000",
+    "flow_id": 1264754201807921,
+    "in_iface": "eth0",
+    "event_type": "alert",
+    "src_ip": "172.18.0.1",
+    "src_port": 35948,
+    "dest_ip": "172.18.0.3",
+    "dest_port": 3000,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 1000003,
+      "rev": 1,
+      "signature": "CUSTOM-IDPS HTTP SQL Injection UNION SELECT",
+      "category": "Web Application Attack",
+      "severity": 1
+    },
+    "http": {
+      "hostname": "127.0.0.1",
+      "http_port": 13000,
+      "url": "/blog/search?q=credit+union+account+selection",
+      "http_user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0",
+      "http_content_type": "text/html",
+      "http_method": "GET",
+      "protocol": "HTTP/1.1",
+      "status": 200,
+      "length": 979
+    },
+    "app_proto": "http",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 4,
+      "pkts_toclient": 7,
+      "bytes_toserver": 438,
+      "bytes_toclient": 7710,
+      "start": "2026-12-19T11:06:28.228937+0000",
+      "src_ip": "172.18.0.1",
+      "dest_ip": "172.18.0.3",
+      "src_port": 35948,
+      "dest_port": 3000
+    }
+  }
+]
