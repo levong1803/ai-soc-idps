@@ -1,6 +1,6 @@
 <!--
   Custom Wazuh SIEM Rules for AI-SOC-IDPS Lab
-  Maps Suricata custom SIDs (1000001-1000008) to high-severity alerts
+  Maps Suricata custom SIDs (1000001-1000010) to high-severity alerts
   with MITRE ATT&CK tactics/techniques to trigger the AI Triage Agent (level >= 10).
 -->
 <group name="custom,suricata,ids,">
@@ -66,6 +66,16 @@
     <description>Custom IDPS: Automated Vulnerability Scanner detected from $(src_ip)</description>
     <mitre>
       <id>T1595</id>
+    </mitre>
+  </rule>
+
+  <rule id="100108" level="12">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id">^1000009$|^1000010$</field>
+    <description>Custom IDPS: Sensitive file or .git repository exposure probe from $(src_ip)</description>
+    <mitre>
+      <id>T1552.001</id>
+      <id>T1213</id>
     </mitre>
   </rule>
 

@@ -24,5 +24,11 @@ alert http any any -> $HOME_NET any (msg:"CUSTOM-IDPS Path Traversal / LFI Attem
 # 7. Suspicious Reverse Shell Payload (MITRE ATT&CK: T1059 - Command & Scripting Interpreter)
 alert tcp any any -> any any (msg:"CUSTOM-IDPS Possible Interactive Reverse Shell"; flow:established; content:"/bin/bash"; content:"-i"; distance:0; classtype:trojan-activity; sid:1000007; rev:1;)
 
-# 8. Automated Scanner User-Agent (SQLMap / Nikto) (MITRE ATT&CK: T1595)
+# 8. Automated Scanner User-Agent (SQLMap / Nikto / Gobuster) (MITRE ATT&CK: T1595)
 alert http any any -> $HOME_NET any (msg:"CUSTOM-IDPS Automated Security Scanner Detected"; flow:to_server,established; http.user_agent; pcre:"/(sqlmap|nikto|gobuster|dirb)/i"; classtype:attempted-recon; sid:1000008; rev:1;)
+
+# 9. Exposed Environment Secret File Probe (/.env) (MITRE ATT&CK: T1552.001)
+alert http any any -> $HOME_NET any (msg:"CUSTOM-IDPS Sensitive .env File Access Attempt"; flow:to_server,established; http.uri; content:"/.env"; nocase; classtype:web-application-attack; sid:1000009; rev:1;)
+
+# 10. Exposed Git Metadata Probe (/.git/config) (MITRE ATT&CK: T1213)
+alert http any any -> $HOME_NET any (msg:"CUSTOM-IDPS Exposed .git Directory Probe"; flow:to_server,established; http.uri; content:"/.git"; nocase; classtype:web-application-attack; sid:1000010; rev:1;)
