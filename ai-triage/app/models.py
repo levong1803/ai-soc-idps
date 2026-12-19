@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 class NormalizedAlert(BaseModel):
     alert_id: str
     timestamp: str
+    source: Literal["wazuh", "suricata", "simulation"] = "wazuh"
     agent_name: str = "unknown"
     rule_id: str
     rule_level: int
@@ -40,6 +41,8 @@ class TriageResult(BaseModel):
     reasoning: str
     remediation_playbook: List[str] = Field(default_factory=list)
     recommended_action: Literal["BLOCK_IP", "MONITOR", "IGNORE"]
+    prompt_injection_suspected: bool = False
+    prompt_injection_indicators: List[str] = Field(default_factory=list)
 
 
 class TriageRecord(BaseModel):
@@ -49,3 +52,8 @@ class TriageRecord(BaseModel):
     ioc: IOCEnrichment
     triage: TriageResult
     soar_action_taken: str = "NONE"
+
+
+class AnalystActionRequest(BaseModel):
+    actor: str = Field(default="soc-analyst", max_length=64)
+    note: str = Field(default="", max_length=1000)
